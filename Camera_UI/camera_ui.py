@@ -34,7 +34,7 @@ import cv2
 
 from camera_core import (CAMERA_CHOICES, FRAME_RATES, QUALITY_LEVELS, RESOLUTIONS,
                          SEGMENT_CHOICES, VIDEO_FORMATS, CameraReader, SegmentedRecorder,
-                         StreamCopyRecorder, describe_source, human_size, is_network_camera,
+                         StreamCopyRecorder, camera_link, describe_source, human_size, is_ip_address, is_network_camera,
                          is_usb_camera, load_settings, save_settings, timestamp)
 
 try:                                   # the window needs tkinter + Pillow; no-window mode does not
@@ -102,7 +102,7 @@ class CameraApp:
         self.cam_var = tk.StringVar(value=self.settings["camera"])
         self.cam_box = ttk.Combobox(top, textvariable=self.cam_var, values=CAMERA_CHOICES, width=34)
         self.cam_box.pack(side="left", padx=6)
-        ttk.Label(top, text="0 = laptop camera, 1-3 = USB camera,\nor paste an IP camera link (rtsp://...)",
+        ttk.Label(top, text="0 = laptop camera, 1-3 = USB camera,\nor an IP camera address (e.g. 192.168.1.192) or link (rtsp://...)",
                   foreground="gray").pack(side="left")
 
         # Video preview area
@@ -184,7 +184,7 @@ class CameraApp:
         self.status.set(f"Opening {describe_source(source)}…")
         self.root.update_idletasks()
 
-        reader = CameraReader(source, self.settings["resolution"])
+        reader = CameraReader(camera_link(source, self.settings), self.settings["resolution"])
         if not reader.is_opened():
             reader.stop()
             self.status.set(f"Could not open {describe_source(source)}.")
@@ -192,6 +192,11 @@ class CameraApp:
                 tips = ("• Check the camera is plugged in\n"
                         "• Close other apps using the camera (Teams, Zoom, Meet…)\n"
                         "• Try a different camera number")
+            elif is_ip_address(source):
+                tips = ("• Check the camera has power and its network cable is plugged in\n"
+                        "• Make sure this computer is on the same network as the camera\n"
+                        "• Check the IP camera user name, password and RTSP path in Settings\n"
+                        "  (run find_rtsp.py to find the right path for your camera)")
             elif is_network_camera(source):
                 tips = ("• Check the camera has power and its network cable is plugged in\n"
                         "• Check the link, user name and password\n"
@@ -416,6 +421,15 @@ class CameraApp:
         row(8, "IP Camera Direct Save:", ttk.Checkbutton(win, variable=copy_var),
             "saves the camera's own video (lowest CPU);\nresolution/fps/quality then come from the camera")
 
+        user_var = tk.StringVar(value=s["camera_user"])
+        row(9, "IP Camera User:", ttk.Entry(win, textvariable=user_var, width=20),
+            "used when you type only an IP address")
+        password_var = tk.StringVar(value=s["camera_password"])
+        row(10, "IP Camera Password:", ttk.Entry(win, textvariable=password_var, width=20, show="*"))
+        path_var = tk.StringVar(value=s["rtsp_path"])
+        row(11, "RTSP Path:", ttk.Entry(win, textvariable=path_var, width=20),
+            "e.g. /stream0 (find_rtsp.py finds it)")
+
         def save():
             w, h = map(int, resolution_var.get().split("x"))
             s["resolution"] = [w, h]
@@ -426,13 +440,17 @@ class CameraApp:
             s["timestamp_overlay"] = overlay_var.get()
             s["segment_minutes"] = SEGMENT_CHOICES.get(segment_var.get(), s["segment_minutes"])
             s["stream_copy"] = copy_var.get()
+            s["camera_user"] = user_var.get().strip()
+            s["camera_password"] = password_var.get()
+            path = path_var.get().strip()
+            s["rtsp_path"] = path if (not path or path.startswith("/")) else "/" + path
             prefix = file_name_var.get().strip()
             s["file_name_prefix"] = "".join(c for c in prefix if c not in '\\/:*?"<>|') or "cam"
             self.remember()
             self.refresh_settings_text()
             win.destroy()
 
-        ttk.Button(win, text="Save", command=save).grid(row=9, column=0, columnspan=3, pady=10)
+        ttk.Button(win, text="Save", command=save).grid(row=12, column=0, columnspan=3, pady=10)
 
     def on_close(self):
         self.stop_camera()
@@ -476,7 +494,8 @@ def main():
     mode.add_argument("--gui", action="store_true", help="open the camera window")
     mode.add_argument("--headless", "--no-gui", action="store_true",
                       help="record without a window (uses camera_settings.json)")
-    parser.add_argument("--camera", help="camera number (0, 1...), IP camera link (rtsp://...) or video file")
+    parser.add_argument("--camera", help="camera number (0, 1...), IP camera address (192.168.1.192), "
+                             "IP camera link (rtsp://...) or video file")
     parser.add_argument("--folder", help="where to save the videos")
     parser.add_argument("--duration", type=float, help="no-window mode: stop after this many seconds (testing)")
     args = parser.parse_args()

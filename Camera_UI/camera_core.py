@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 from datetime import datetime
+from urllib.parse import quote
 
 # keep OpenCV's own technical warnings out of the log (must be set before importing cv2)
 os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
@@ -81,6 +82,11 @@ DEFAULT_SETTINGS = {
     "segment_minutes": 2,               # 0 = do not split
     "timestamp_overlay": True,          # draw date and time on the video
     "stream_copy": True,                # IP camera only: save the camera's own video directly
+    # Used when only an IP address is typed in the Camera box (e.g. 192.168.1.192):
+    "camera_user": "admin",             # IP camera login (factory default for our camera)
+    "camera_password": "123456",
+    "rtsp_port": 554,
+    "rtsp_path": "/stream0",            # find it with find_rtsp.py if your camera is different
     "save_dir": os.path.join(os.path.expanduser("~"), "Pictures", "CameraApp"),
 }
 
@@ -111,6 +117,12 @@ def load_settings(path=SETTINGS_FILE):
     except (TypeError, ValueError):
         settings["fps"], settings["segment_minutes"] = DEFAULT_FPS, 2
     settings["camera"] = str(settings["camera"]).strip() or "0"
+    try:
+        settings["rtsp_port"] = int(settings["rtsp_port"])
+    except (TypeError, ValueError):
+        settings["rtsp_port"] = 554
+    path = str(settings["rtsp_path"]).strip()
+    settings["rtsp_path"] = path if (not path or path.startswith("/")) else "/" + path
     settings["save_dir"] = os.path.expanduser(str(settings["save_dir"]))
     return settings
 
@@ -160,8 +172,34 @@ def is_usb_camera(source):
     return str(source).strip().isdigit()
 
 
+IP_ADDRESS_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?$")
+
+
+def is_ip_address(source):
+    """True for a bare IP address like 192.168.1.192 (optionally with :port)."""
+    return bool(IP_ADDRESS_RE.match(str(source).strip()))
+
+
 def is_network_camera(source):
-    return "://" in str(source)
+    return "://" in str(source) or is_ip_address(source)
+
+
+def camera_link(source, settings):
+    """Turn a bare IP address into a full rtsp:// link using the login saved in Settings.
+
+    Anything else (camera number, full link, video file) is returned unchanged.
+    """
+    source = str(source).strip()
+    if not is_ip_address(source):
+        return source
+    ip, _, port = source.partition(":")
+    port = port or settings.get("rtsp_port", 554)
+    user = settings.get("camera_user", "")
+    password = settings.get("camera_password", "")
+    login = ""
+    if user:
+        login = quote(user, safe="") + (":" + quote(password, safe="") if password else "") + "@"
+    return f"rtsp://{login}{ip}:{port}{settings.get('rtsp_path', '')}"
 
 
 def hide_password(text):
@@ -172,6 +210,8 @@ def hide_password(text):
 def describe_source(source):
     if is_usb_camera(source):
         return f"camera {source}"
+    if is_ip_address(source):
+        return f"IP camera {str(source).strip()}"
     if is_network_camera(source):
         return f"IP camera {hide_password(source)}"
     return f"video file {os.path.basename(str(source))}"

@@ -15,7 +15,8 @@ import time
 from datetime import datetime
 
 from camera_core import (CameraReader, SegmentedRecorder, StreamCopyRecorder,
-                         describe_source, free_space, human_size, is_network_camera)
+                         camera_link, describe_source, free_space, human_size,
+                         is_network_camera)
 
 RETRY_SECONDS = 5
 LOW_SPACE_BYTES = 500 * 1024 * 1024       # warn when less than 500 MB is left
@@ -50,6 +51,7 @@ def run_headless(settings, duration=None):
     folder = settings["save_dir"]
     os.makedirs(folder, exist_ok=True)
     source = settings["camera"]
+    link = camera_link(source, settings)        # a bare IP address becomes a full rtsp:// link
     direct = is_network_camera(source) and settings.get("stream_copy", True)
     seg = settings["segment_minutes"]
 
@@ -81,7 +83,7 @@ def run_headless(settings, duration=None):
 def _run_stream_copy(settings, folder, stop, time_up):
     reported = set()
     while not stop.is_set() and not time_up():
-        rec = StreamCopyRecorder(settings["camera"], folder, settings["file_name_prefix"],
+        rec = StreamCopyRecorder(link, folder, settings["file_name_prefix"],
                                  settings["segment_minutes"])
         if rec.error:
             log(f"ERROR: {rec.error}")
@@ -110,7 +112,7 @@ def _run_stream_copy(settings, folder, stop, time_up):
 def _run_reencode(settings, folder, stop, time_up):
     fps = int(settings["fps"])
     while not stop.is_set() and not time_up():
-        reader = CameraReader(settings["camera"], settings["resolution"])
+        reader = CameraReader(link, settings["resolution"])
         if not reader.is_opened():
             log(f"Could not open {describe_source(settings['camera'])}. Retrying in {RETRY_SECONDS} s...")
             stop.wait(RETRY_SECONDS)

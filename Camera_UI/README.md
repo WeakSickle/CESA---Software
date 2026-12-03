@@ -19,7 +19,9 @@ the app automatically records without a window.
 In the **Camera** box at the top of the window:
 
 - `0` = laptop camera, `1`-`3` = USB camera
-- or paste an **IP camera link**, e.g. `rtsp://user:password@192.168.1.10:554/stream1`
+- or type just the **IP camera's address**, e.g. `192.168.1.192` — the app builds the full link from the
+  IP Camera User / Password / RTSP Path in Settings (defaults: `admin`, `123456`, `/stream0`)
+- or paste a full **IP camera link**, e.g. `rtsp://user:password@192.168.1.10:554/stream1`
 - or a video file path (handy for testing without a camera)
 
 ## Buttons
