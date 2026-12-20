@@ -49,6 +49,26 @@ In the **Camera** box at the top of the window:
 | File Name Prefix | Text at the start of each file name | e.g. the site name |
 | IP Camera Direct Save | IP cameras only: saves the camera's own video without re-compressing it. Uses very little CPU (best for the Pi Zero), but resolution, frame rate and quality then come from the **camera's own settings** | On |
 
+## Raspberry Pi OS Lite (no desktop) – recommended for the field
+
+The Lite system has no desktop, so more of the Pi Zero's memory and CPU are left for recording.
+Everything is done over SSH.
+
+1. Flash **Raspberry Pi OS Lite (32-bit)** with Raspberry Pi Imager. In the Imager's
+   settings, set the hostname, user name and password, Wi-Fi, and turn on SSH.
+2. Log in with `ssh <user>@<hostname>.local`, then:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/WeakSickle/CESA---Software.git
+cd CESA---Software && git checkout segments-ip-camera && cd Camera_UI
+bash setup_pi_lite.sh 192.168.1.192      # the camera's IP address (or rtsp:// link)
+```
+
+`setup_pi_lite.sh` installs the packages, saves the camera address, makes a 20-second test
+recording and turns on auto-start. Then unplug and re-plug the Pi: it should start recording
+by itself.
+
 ## Raspberry Pi: record automatically when it turns on
 
 ```bash
@@ -59,12 +79,15 @@ sudo systemctl stop nest-camera      # stop for now (do this before opening the 
 bash install_autostart.sh --remove   # turn auto-start off
 ```
 
-Set the camera and settings first with the window version (`python3 camera_ui.py --gui`,
-then Settings -> Save). If the camera drops out, recording restarts by itself every few seconds.
+Auto-start uses the camera and settings saved in `camera_settings.json`. On Lite, set the camera
+with `setup_pi_lite.sh`; with a desktop you can also use the window version
+(`python3 camera_ui.py --gui`, then Settings -> Save). If the camera drops out, recording
+restarts by itself every few seconds.
 
 Raspberry Pi packages needed (no pip):
 ```bash
-sudo apt install python3-opencv python3-pil.imagetk python3-tk ffmpeg
+sudo apt install python3-opencv ffmpeg                       # no-window recording (Lite)
+sudo apt install python3-pil.imagetk python3-tk              # only for the window version
 ```
 
 ## Troubleshooting
@@ -84,6 +107,7 @@ sudo apt install python3-opencv python3-pil.imagetk python3-tk ffmpeg
 | `camera_core.py` | Recording logic (no window needed) |
 | `camera_headless.py` | Recording without a window |
 | `install_autostart.sh` | Auto-start on the Raspberry Pi |
+| `setup_pi_lite.sh` | One-step setup on Raspberry Pi OS Lite (no desktop) |
 | `compression_test.py` | Compares file sizes of different settings using any video |
 | `camera_settings.json` | Saved settings (created automatically, not uploaded to GitHub) |
 
