@@ -81,6 +81,7 @@ def run_headless(settings, duration=None):
 
 
 def _run_stream_copy(settings, folder, stop, time_up):
+    link = camera_link(settings["camera"], settings)
     reported = set()
     while not stop.is_set() and not time_up():
         rec = StreamCopyRecorder(link, folder, settings["file_name_prefix"],
@@ -110,6 +111,7 @@ def _run_stream_copy(settings, folder, stop, time_up):
 
 
 def _run_reencode(settings, folder, stop, time_up):
+    link = camera_link(settings["camera"], settings)
     fps = int(settings["fps"])
     while not stop.is_set() and not time_up():
         reader = CameraReader(link, settings["resolution"])
