@@ -22,8 +22,20 @@ RETRY_SECONDS = 5
 LOW_SPACE_BYTES = 500 * 1024 * 1024       # warn when less than 500 MB is left
 
 
+_log_listeners = []          # e.g. the web page, so it can show what the recorder is doing
+
+
+def add_log_listener(fn):
+    _log_listeners.append(fn)
+
+
 def log(msg):
     print(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}", flush=True)
+    for fn in list(_log_listeners):
+        try:
+            fn(msg)
+        except Exception:
+            pass
 
 
 def _saved_message(path):
@@ -73,11 +85,18 @@ def run_headless(settings, duration=None):
     def time_up():
         return end_time is not None and time.time() >= end_time
 
-    if direct:
+    record(settings, stop, time_up)
+    log("Stopped.")
+
+
+def record(settings, stop, time_up=lambda: False):
+    """Record until `stop` (a threading.Event) is set. Reconnects if the camera drops out."""
+    folder = settings["save_dir"]
+    os.makedirs(folder, exist_ok=True)
+    if is_network_camera(settings["camera"]) and settings.get("stream_copy", True):
         _run_stream_copy(settings, folder, stop, time_up)
     else:
         _run_reencode(settings, folder, stop, time_up)
-    log("Stopped.")
 
 
 def _run_stream_copy(settings, folder, stop, time_up):

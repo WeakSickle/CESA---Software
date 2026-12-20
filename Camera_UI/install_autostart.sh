@@ -2,6 +2,7 @@
 # Make the Raspberry Pi start recording automatically (no window) every time it turns on.
 #
 #   Install:      bash install_autostart.sh
+#   With web page (control from a phone):  bash install_autostart.sh --web
 #   Remove:       bash install_autostart.sh --remove
 #   Is it on?     systemctl status nest-camera
 #   Live log:     journalctl -u nest-camera -f        (Ctrl+C to leave the log)
@@ -21,6 +22,11 @@ if [ "$1" = "--remove" ]; then
     sudo systemctl daemon-reload
     echo "Auto-start removed. The camera will no longer record when the Pi turns on."
     exit 0
+fi
+
+MODE="--headless"
+if [ "$1" = "--web" ]; then
+    MODE="--web"
 fi
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,7 +51,7 @@ Type=simple
 User=$USER_NAME
 WorkingDirectory=$DIR
 Environment=PYTHONUNBUFFERED=1
-ExecStart=$PY $DIR/camera_ui.py --headless
+ExecStart=$PY $DIR/camera_ui.py $MODE
 Restart=always
 RestartSec=10
 KillSignal=SIGTERM
@@ -60,6 +66,9 @@ sudo systemctl enable --now "$SERVICE"
 sleep 3
 echo
 echo "Auto-start is ON. The camera now records every time the Pi turns on."
+if [ "$MODE" = "--web" ]; then
+    echo "Web page: http://$(hostname).local:8080   (Pi hotspot: http://10.42.0.1:8080)"
+fi
 echo "Check it with:   systemctl status $SERVICE"
 echo "Watch the log:   journalctl -u $SERVICE -f"
 echo "Turn it off:     bash $DIR/install_autostart.sh --remove"

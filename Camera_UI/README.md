@@ -69,6 +69,30 @@ bash setup_pi_lite.sh 192.168.1.192      # the camera's IP address (or rtsp:// l
 recording and turns on auto-start. Then unplug and re-plug the Pi: it should start recording
 by itself.
 
+## Phone web page (no screen needed)
+
+On a Pi without a desktop, the camera can be controlled from a phone's web browser:
+see if it is recording and how much space is left, start/stop recording, take a quick
+look through the camera, and download recent videos.
+
+```bash
+python3 camera_ui.py --web                 # try it now (Ctrl+C to stop)
+bash install_autostart.sh --web            # or: start it every time the Pi turns on
+```
+
+Open `http://<hostname>.local:8080` on a phone or laptop on the same Wi-Fi.
+Recording starts by itself when the page starts, so the Pi still records after a power cut.
+
+In the field there is no Wi-Fi, so the Pi can make its own:
+
+```bash
+bash setup_hotspot.sh on NestCam <password>   # Pi makes the Wi-Fi "NestCam"
+bash setup_hotspot.sh off                     # back to normal Wi-Fi
+```
+
+Then join the `NestCam` Wi-Fi on the phone and open **http://10.42.0.1:8080**
+(SSH: `ssh <user>@10.42.0.1`).
+
 ## Raspberry Pi: record automatically when it turns on
 
 ```bash
@@ -108,6 +132,8 @@ sudo apt install python3-pil.imagetk python3-tk              # only for the wind
 | `camera_headless.py` | Recording without a window |
 | `install_autostart.sh` | Auto-start on the Raspberry Pi |
 | `setup_pi_lite.sh` | One-step setup on Raspberry Pi OS Lite (no desktop) |
+| `camera_web.py` | Phone web page to control the camera (`camera_ui.py --web`) |
+| `setup_hotspot.sh` | Makes the Pi create its own Wi-Fi for the phone |
 | `compression_test.py` | Compares file sizes of different settings using any video |
 | `camera_settings.json` | Saved settings (created automatically, not uploaded to GitHub) |
 

@@ -30,8 +30,8 @@ import subprocess
 import sys
 import time
 
-import cv2
 
+from camera_core import cv2  # noqa: E402  (loaded only when first used)
 from camera_core import (CAMERA_CHOICES, FRAME_RATES, QUALITY_LEVELS, RESOLUTIONS,
                          SEGMENT_CHOICES, VIDEO_FORMATS, CameraReader, SegmentedRecorder,
                          StreamCopyRecorder, camera_link, describe_source, human_size, is_ip_address, is_network_camera,
@@ -494,6 +494,8 @@ def main():
     mode.add_argument("--gui", action="store_true", help="open the camera window")
     mode.add_argument("--headless", "--no-gui", action="store_true",
                       help="record without a window (uses camera_settings.json)")
+    mode.add_argument("--web", action="store_true",
+                      help="record without a window, controlled from a phone web page (port 8080)")
     parser.add_argument("--camera", help="camera number (0, 1...), IP camera address (192.168.1.192), "
                              "IP camera link (rtsp://...) or video file")
     parser.add_argument("--folder", help="where to save the videos")
@@ -505,6 +507,11 @@ def main():
         settings["camera"] = args.camera
     if args.folder:
         settings["save_dir"] = os.path.abspath(os.path.expanduser(args.folder))
+
+    if args.web:
+        from camera_web import serve
+        serve(settings)
+        return
 
     if args.gui:
         choice = "gui"

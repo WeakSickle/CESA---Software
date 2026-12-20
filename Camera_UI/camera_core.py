@@ -31,12 +31,26 @@ from urllib.parse import quote
 os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
 os.environ.setdefault("OPENCV_FFMPEG_LOGLEVEL", "-8")
 
-import cv2  # noqa: E402
+class _LazyCV2:
+    """Loads OpenCV the first time it is used.
 
-try:
-    cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
-except AttributeError:
-    pass
+    OpenCV takes about 25 s to load on a Pi Zero, and saving an IP camera's own video
+    directly (and the web page) does not need it, so those now start much faster.
+    """
+    _module = None
+
+    def __getattr__(self, name):
+        if _LazyCV2._module is None:
+            import cv2 as real_cv2
+            try:
+                real_cv2.utils.logging.setLogLevel(real_cv2.utils.logging.LOG_LEVEL_ERROR)
+            except AttributeError:
+                pass
+            _LazyCV2._module = real_cv2
+        return getattr(_LazyCV2._module, name)
+
+
+cv2 = _LazyCV2()
 
 # ----------------------------------------------------------------------------- constants
 DEFAULT_FPS = 5                 # DOC team: 5 fps is enough for monitoring birds
