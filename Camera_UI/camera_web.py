@@ -105,20 +105,19 @@ def list_videos(folder):
     return sorted(paths, key=os.path.getmtime, reverse=True)
 
 
-def storage_estimate(folder, videos):
-    """Hours of recording left, from the size of recent finished files (rough guide)."""
+def storage_estimate(folder, videos, segment_minutes):
+    """Hours of recording left, from the size of recent full-length files (rough guide)."""
     free = free_space(folder)
-    finished = [p for p in videos[1:6]]               # skip the newest (may still be recording)
-    if free is None or len(finished) < 2:
+    seconds = float(segment_minutes) * 60
+    recent = [p for p in videos[1:8]                  # skip the newest (may still be recording)
+              if time.time() - os.path.getmtime(p) < 24 * 3600]
+    if free is None or seconds <= 0 or not recent:
         return free, None
-    times = sorted(os.path.getmtime(p) for p in finished)
-    span = times[-1] - times[0]
-    if span <= 0:
+    sizes = sorted(os.path.getsize(p) for p in recent)
+    typical = sizes[len(sizes) // 2]                  # median: ignores short files from stop/start
+    if typical <= 0:
         return free, None
-    bytes_per_second = sum(os.path.getsize(p) for p in finished[:-1]) / span
-    if bytes_per_second <= 0:
-        return free, None
-    return free, free / bytes_per_second / 3600
+    return free, free / (typical / seconds) / 3600
 
 
 def take_snapshot(link):
@@ -129,6 +128,8 @@ def take_snapshot(link):
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error"]
     if link.lower().startswith("rtsp"):
         cmd += ["-rtsp_transport", "tcp"]
+    # decode only a key frame: a complete picture (not a black/grey half-frame), and less CPU
+    cmd += ["-skip_frame", "nokey"]
     cmd += ["-i", link, "-frames:v", "1", "-vf", f"scale={SNAPSHOT_WIDTH}:-2",
             "-q:v", "6", "-f", "image2pipe", "-vcodec", "mjpeg", "-"]
     try:
@@ -195,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
         s = c.settings
         folder = s["save_dir"]
         videos = list_videos(folder)
-        free, hours_left = storage_estimate(folder, videos)
+        free, hours_left = storage_estimate(folder, videos, s["segment_minutes"])
         recording = c.is_running()
         files = []
         for i, p in enumerate(videos[:RECENT_FILES]):
