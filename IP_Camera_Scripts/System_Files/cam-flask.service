@@ -1,0 +1,11 @@
+[Unit]
+Description=Camera Flask UI
+After=mediamtx.service
+Wants=mediamtx.service
+
+[Service]
+ExecStart=/usr/bin/python3 /home/weaksickle/cam_ui/app.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

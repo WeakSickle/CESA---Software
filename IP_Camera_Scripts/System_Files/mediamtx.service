@@ -1,0 +1,12 @@
+[Unit]
+Description=MediaMTX RTSP Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/home/weaksickle/mediamtx
+ExecStart=/home/weaksickle/mediamtx/mediamtx /home/weaksickle/mediamtx/mediamtx.yml
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

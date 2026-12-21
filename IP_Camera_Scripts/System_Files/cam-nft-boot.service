@@ -1,0 +1,14 @@
+[Unit]
+Description=Load camera nftables rules on boot
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/nftables.conf
+ExecStartPost=/usr/sbin/nft list ruleset
+ExecStartPost=/usr/sbin/ip neigh show dev eth1
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

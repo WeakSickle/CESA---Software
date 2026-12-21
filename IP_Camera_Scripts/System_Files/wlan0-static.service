@@ -1,0 +1,15 @@
+[Unit]
+Description=Set static IP 10.42.0.1 on wlan0 for hotspot
+Before=hostapd.service dnsmasq.service
+Wants=sys-subsystem-net-devices-wlan0.device
+After=sys-subsystem-net-devices-wlan0.device
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/ip addr flush dev wlan0
+ExecStart=/usr/sbin/ip addr add 10.42.0.1/24 dev wlan0
+ExecStart=/usr/sbin/ip link set wlan0 up
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
