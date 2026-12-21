@@ -1,0 +1,22 @@
+# ==========================================
+# Python Dependencies (pip / apt)
+# ==========================================
+Flask>=3.0.0
+
+# ==========================================
+# Linux System Packages (Raspberry Pi OS)
+# Install via:
+# sudo apt update && sudo apt install -y python3-flask ffmpeg hostapd dnsmasq nftables ethtool
+# ==========================================
+# python3-flask
+# ffmpeg
+# hostapd
+# dnsmasq
+# nftables
+# ethtool
+
+# ==========================================
+# External Binaries
+# ==========================================
+# MediaMTX (linux_armv6 build for Raspberry Pi Zero W)
+# Download: https://github.com/bluenviron/mediamtx/releases
