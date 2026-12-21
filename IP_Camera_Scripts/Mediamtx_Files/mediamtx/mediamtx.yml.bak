@@ -1,0 +1,15 @@
+readTimeout: 30s
+writeTimeout: 30s
+writeQueueSize: 2048
+
+webrtcAddress: :8889
+webrtcLocalUDPAddress: ""
+webrtcLocalTCPAddress: :8189
+hlsAddress: :8888
+rtspAddress: :8554
+
+paths:
+  cam:
+    source: rtsp://admin:123456@192.168.1.192:554/stream1
+    sourceOnDemand: no
+    sourceProtocol: tcp
